@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Trusting the Checker | Evals Crash Course</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    :root {
+        --bg: #08080d;
+        --panel: rgba(20, 20, 30, 0.9);
+        --panel2: rgba(32, 32, 48, 0.8);
+        --magenta: #ff00a8;
+        --pink: #ff5ccf;
+        --silver: #c7c7d1;
+        --dark-silver: #6f7080;
+        --white: #f7f7fb;
+        --danger: #ff4d6d;
+        --success: #55f2b4;
+        --gold: #ffc857;
+    }
+
+    body {
+        font-family: Inter, Arial, sans-serif;
+        background:
+            radial-gradient(circle at 10% 20%, rgba(255,0,168,.14), transparent 30%),
+            radial-gradient(circle at 90% 80%, rgba(180,180,200,.12), transparent 35%),
+            var(--bg);
+        color: var(--white);
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* GRID BACKGROUND */
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+            linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+        background-size: 45px 45px;
+        mask-image: linear-gradient(to bottom, black, transparent);
+    }
+
+    /* HERO */
+
+    .hero {
+        min-height: 88vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 70px 20px;
+        position: relative;
+    }
+
+    .hero-content {
+        max-width: 950px;
+        z-index: 2;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 10px 18px;
+        border: 1px solid var(--magenta);
+        border-radius: 50px;
+        color: var(--pink);
+        font-size: .8rem;
+        letter-spacing: 2px;
+        margin-bottom: 25px;
+        box-shadow: 0 0 20px rgba(255,0,168,.25);
+    }
+
+    h1 {
+        font-size: clamp(3rem, 8vw, 7rem);
+        line-height: .95;
+        letter-spacing: -3px;
+        background: linear-gradient(
+            135deg,
+            white,
+            var(--silver),
+            var(--magenta),
+            var(--pink)
+        );
+        -webkit-background-clip: text;
+        color: transparent;
+        margin-bottom: 25px;
+    }
+
+    .subtitle {
+        font-size: clamp(1rem, 2vw, 1.4rem);
+        color: var(--silver);
+        line-height: 1.8;
+        max-width: 750px;
+        margin: auto;
+    }
+
+    .highlight {
+        color: var(--pink);
+        font-weight: bold;
+    }
+
+    .scroll-btn {
+        margin-top: 40px;
+        padding: 15px 28px;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        background: linear-gradient(135deg, var(--magenta), #7a00ff);
+        color: white;
+        font-weight: bold;
+        transition: .3s;
+        box-shadow: 0 0 30px rgba(255,0,168,.4);
+    }
+
+    .scroll-btn:hover {
+        transform: translateY(-4px) scale(1.04);
+    }
+
+    /* SECTION */
+
+    .section {
+        width: min(1200px, 92%);
+        margin: auto;
+        padding: 80px 0;
+    }
+
+    .section-title {
+        text-align: center;
+        font-size: 2.3rem;
+        margin-bottom: 15px;
+    }
+
+    .section-desc {
+        max-width: 760px;
+        margin: 0 auto 50px;
+        text-align: center;
+        color: var(--silver);
+        line-height: 1.7;
+    }
+
+    /* CORE PRINCIPLES */
+
+    .principles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .principle {
+        background: var(--panel);
+        border: 1px solid rgba(255,255,255,.08);
+        padding: 25px;
+        border-radius: 18px;
+        transition: .3s;
+    }
+
+    .principle:hover {
+        border-color: var(--magenta);
+        transform: translateY(-5px);
+        box-shadow: 0 0 30px rgba(255,0,168,.12);
+    }
+
+    .principle h3 {
+        color: var(--pink);
+        margin-bottom: 10px;
+    }
+
+    .principle p {
+        color: var(--silver);
+        line-height: 1.6;
+        font-size: .93rem;
+    }
+
+    /* CONCEPT GRID */
+
+    .concept-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 22px;
+    }
+
+    .card {
+        position: relative;
+        min-height: 240px;
+        padding: 25px;
+        border-radius: 20px;
+        cursor: pointer;
+        overflow: hidden;
+
+        background:
+            linear-gradient(
+                145deg,
+                rgba(255,255,255,.06),
+                rgba(255,255,255,.015)
+            );
+
+        border: 1px solid rgba(255,255,255,.12);
+
+        transition: .35s;
+    }
+
+    .card::before {
+        content: "";
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        background: var(--magenta);
+        filter: blur(80px);
+        opacity: .13;
+        top: -70px;
+        right: -70px;
+    }
+
+    .card:hover {
+        transform: translateY(-8px);
+        border-color: var(--magenta);
+        box-shadow: 0 20px 45px rgba(0,0,0,.45);
+    }
+
+    .number {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: linear-gradient(135deg, var(--magenta), #7a00ff);
+
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+
+    .card h3 {
+        margin-bottom: 12px;
+        font-size: 1.2rem;
+    }
+
+    .card p {
+        color: var(--silver);
+        font-size: .92rem;
+        line-height: 1.65;
+    }
+
+    .tap {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        font-size: .75rem;
+        color: var(--pink);
+        letter-spacing: 1px;
+    }
+
+    /* MODAL */
+
+    .modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+
+        background: rgba(0,0,0,.78);
+        backdrop-filter: blur(12px);
+
+        z-index: 1000;
+    }
+
+    .modal.active {
+        display: flex;
+    }
+
+    .modal-box {
+        width: min(760px, 100%);
+        max-height: 88vh;
+        overflow-y: auto;
+
+        background:
+            linear-gradient(
+                145deg,
+                rgba(35,35,48,.98),
+                rgba(12,12,18,.98)
+            );
+
+        border: 1px solid var(--magenta);
+
+        border-radius: 25px;
+
+        padding: 40px;
+
+        box-shadow:
+            0 0 60px rgba(255,0,168,.25);
+
+        animation: popup .35s ease;
+    }
+
+    @keyframes popup {
+        from {
+            transform: scale(.85);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    .close {
+        float: right;
+        font-size: 1.8rem;
+        cursor: pointer;
+        color: var(--pink);
+    }
+
+    .modal-number {
+        color: var(--magenta);
+        letter-spacing: 2px;
+        font-size: .8rem;
+        margin-bottom: 10px;
+    }
+
+    .modal-box h2 {
+        font-size: 2rem;
+        margin-bottom: 20px;
+    }
+
+    .modal-box p {
+        color: var(--silver);
+        line-height: 1.8;
+        margin-bottom: 18px;
+    }
+
+    .insight {
+        background: rgba(255,0,168,.08);
+        border-left: 4px solid var(--magenta);
+        padding: 18px;
+        border-radius: 8px;
+        margin-top: 20px;
+        color: var(--white);
+    }
+
+    /* FLOW */
+
+    .flow {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 40px;
+    }
+
+    .flow-item {
+        background: var(--panel);
+        border: 1px solid rgba(255,255,255,.1);
+        padding: 20px;
+        border-radius: 14px;
+        min-width: 150px;
+        text-align: center;
+    }
+
+    .flow-item strong {
+        color: var(--pink);
+        display: block;
+        margin-bottom: 7px;
+    }
+
+    .arrow {
+        display: flex;
+        align-items: center;
+        color: var(--magenta);
+        font-size: 1.5rem;
+    }
+
+    /* CHECKLIST */
+
+    .checklist {
+        max-width: 850px;
+        margin: auto;
+        display: grid;
+        gap: 14px;
+    }
+
+    .check {
+        background: var(--panel);
+        border: 1px solid rgba(255,255,255,.1);
+        border-radius: 12px;
+        padding: 18px 22px;
+        display: flex;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .check-icon {
+        color: var(--success);
+        font-size: 1.3rem;
+    }
+
+    .check strong {
+        color: white;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .check span {
+        color: var(--silver);
+        line-height: 1.5;
+        font-size: .9rem;
+    }
+
+    /* GLOSSARY */
+
+    .glossary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 16px;
+    }
+
+    .term {
+        padding: 20px;
+        border-radius: 15px;
+        background: var(--panel);
+        border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .term h4 {
+        color: var(--pink);
+        margin-bottom: 8px;
+    }
+
+    .term p {
+        color: var(--silver);
+        line-height: 1.55;
+        font-size: .88rem;
+    }
+
+    /* FOOTER */
+
+    footer {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--dark-silver);
+        border-top: 1px solid rgba(255,255,255,.06);
+    }
+
+    footer strong {
+        color: var(--pink);
+    }
+
+    @media(max-width: 700px) {
+
+        .hero {
+            min-height: 75vh;
+        }
+
+        .modal-box {
+            padding: 25px;
+        }
+
+        .flow {
+            flex-direction: column;
+        }
+
+        .arrow {
+            transform: rotate(90deg);
+            justify-content: center;
+        }
+
+    }
+</style>
+</head>
+
+<body>
+
+<!-- HERO -->
+
+<section class="hero">
+
+<div class="hero-content">
+
+<div class="badge">
+12 CORE CONCEPTS • EVALS CRASH COURSE
+</div>
+
+<h1>
+TRUST<br>
+THE CHECKER
+</h1>
+
+<p class="subtitle">
+
+An agent is not a deterministic function.
+It is a <span class="highlight">distribution of possible behaviors.</span>
+
+So don't trust one green run.
+
+Measure the behavior.
+Calibrate the judge.
+Track the rate.
+
+</p>
+
+<button class="scroll-btn"
+onclick="document.getElementById('concepts').scrollIntoView({behavior:'smooth'})">
+
+EXPLORE THE 12 CONCEPTS ↓
+
+</button>
+
+</div>
+
+</section>
+
+
+<!-- MINDSET -->
+
+<section class="section">
+
+<h2 class="section-title">
+The Mindset Shift
+</h2>
+
+<p class="section-desc">
+
+The central idea of this course is simple:
+
+A single successful run tells you about that run.
+
+A pass rate across representative cases tells you something about the agent.
+
+</p>
+
+<div class="principles">
+
+<div class="principle">
+
+<h3>✓ One Run</h3>
+
+<p>
+A green result is evidence about one execution only.
+It does not guarantee the next run will behave the same way.
+</p>
+
+</div>
+
+<div class="principle">
+
+<h3>📊 Distribution</h3>
+
+<p>
+Agents can produce different outputs, actions and tool usage across repeated attempts.
+Evaluate the range of behavior.
+</p>
+
+</div>
+
+<div class="principle">
+
+<h3>📈 Pass Rate</h3>
+
+<p>
+Run representative cases multiple times and measure the fraction that passes.
+Always inspect categories and severity too.
+</p>
+
+</div>
+
+<div class="principle">
+
+<h3>⚖️ Trust</h3>
+
+<p>
+Trust is not produced by a model saying PASS.
+Trust comes from a measurable and repeatable track record.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- CONCEPTS -->
+
+<section class="section" id="concepts">
+
+<h2 class="section-title">
+The 12 Core Concepts
+</h2>
+
+<p class="section-desc">
+
+Click any card to open its detailed explanation and key takeaway.
+
+</p>
+
+<div class="concept-grid" id="conceptGrid"></div>
+
+</section>
+
+
+<!-- FLOW -->
+
+<section class="section">
+
+<h2 class="section-title">
+The Eval Engineering Loop
+</h2>
+
+<p class="section-desc">
+
+A reliable evaluation system is not one score.
+It is a continuous measurement loop.
+
+</p>
+
+<div class="flow">
+
+<div class="flow-item">
+<strong>Failure</strong>
+Catch a real problem
+</div>
+
+<div class="arrow">→</div>
+
+<div class="flow-item">
+<strong>Golden Case</strong>
+Preserve the failure
+</div>
+
+<div class="arrow">→</div>
+
+<div class="flow-item">
+<strong>Run Repeatedly</strong>
+Measure behavior
+</div>
+
+<div class="arrow">→</div>
+
+<div class="flow-item">
+<strong>Judge</strong>
+Grade using a rubric
+</div>
+
+<div class="arrow">→</div>
+
+<div class="flow-item">
+<strong>Calibrate</strong>
+Check the checker
+</div>
+
+<div class="arrow">→</div>
+
+<div class="flow-item">
+<strong>Baseline</strong>
+Track regressions
+</div>
+
+</div>
+
+</section>
+
+
+<!-- MINIMUM HONEST EVAL -->
+
+<section class="section">
+
+<h2 class="section-title">
+The Minimum Honest Eval Suite
+</h2>
+
+<p class="section-desc">
+
+Before trusting an agent's performance number, the evaluation system needs these foundations.
+
+</p>
+
+<div class="checklist">
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Cases with Origins</strong>
+<span>
+Hard cases should trace back to real failures whenever possible.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Schema and Fixtures</strong>
+<span>
+Inputs and expected behavior should be preserved in structured case files.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Multiple Runs</strong>
+<span>
+Measure a rate rather than trusting a single successful execution.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Anchored Rubric</strong>
+<span>
+Define what good and bad behavior look like using concrete examples.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Calibrated Judge</strong>
+<span>
+Compare the judge's verdicts against blind human judgment.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Baseline and Gate</strong>
+<span>
+Record expected performance and block changes that create meaningful regressions.
+</span>
+</div>
+
+</div>
+
+
+<div class="check">
+
+<div class="check-icon">✓</div>
+
+<div>
+<strong>Scheduled Measurement</strong>
+<span>
+Run the suite regularly to detect drift even when your own code has not changed.
+</span>
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- GLOSSARY -->
+
+<section class="section">
+
+<h2 class="section-title">
+Glossary
+</h2>
+
+<p class="section-desc">
+
+Key evaluation terms and technical concepts from the course.
+
+</p>
+
+<div class="glossary">
+
+<div class="term">
+<h4>Eval</h4>
+<p>
+A measurement of how well an AI system behaves across representative cases, usually across repeated runs.
+</p>
+</div>
+
+<div class="term">
+<h4>Distribution</h4>
+<p>
+The range of possible results an agent can produce when the same task is run repeatedly.
+</p>
+</div>
+
+<div class="term">
+<h4>Golden Set</h4>
+<p>
+A version-controlled collection of evaluation cases with known expected behavior.
+</p>
+</div>
+
+<div class="term">
+<h4>Case</h4>
+<p>
+One evaluation scenario containing input, expected behavior and unacceptable patterns.
+</p>
+</div>
+
+<div class="term">
+<h4>Judge</h4>
+<p>
+The system that produces the grade: a script, human or model.
+</p>
+</div>
+
+<div class="term">
+<h4>LLM-as-Judge</h4>
+<p>
+Using a Large Language Model to evaluate and score another system's work.
+</p>
+</div>
+
+<div class="term">
+<h4>Rubric</h4>
+<p>
+A written scoring guide that defines what each score or verdict means.
+</p>
+</div>
+
+<div class="term">
+<h4>Threshold / Bar</h4>
+<p>
+The minimum acceptable performance level. It is a policy decision.
+</p>
+</div>
+
+<div class="term">
+<h4>Pass Rate</h4>
+<p>
+The fraction of evaluation runs that pass.
+</p>
+</div>
+
+<div class="term">
+<h4>Calibration</h4>
+<p>
+Checking whether the judge agrees with trusted human grading.
+</p>
+</div>
+
+<div class="term">
+<h4>Regression Suite</h4>
+<p>
+The evaluation set re-run after changes to detect previously working behavior that has broken.
+</p>
+</div>
+
+<div class="term">
+<h4>Smoke Set</h4>
+<p>
+A small, fast subset containing the highest-priority cases.
+</p>
+</div>
+
+<div class="term">
+<h4>Baseline</h4>
+<p>
+A recorded performance reference used to identify regressions and drift.
+</p>
+</div>
+
+<div class="term">
+<h4>Drift</h4>
+<p>
+Behavior changing over time without changes to your own system, often because an underlying model changed.
+</p>
+</div>
+
+<div class="term">
+<h4>Hold-Out Case</h4>
+<p>
+A hidden evaluation case that developers do not tune the system against.
+</p>
+</div>
+
+<div class="term">
+<h4>Goodhart's Law</h4>
+<p>
+When a measurement becomes the target itself, it can stop accurately measuring the real objective.
+</p>
+</div>
+
+<div class="term">
+<h4>Typed Output</h4>
+<p>
+Structured output with a fixed schema, such as a JSON verdict containing verdict, reasons and risk.
+</p>
+</div>
+
+<div class="term">
+<h4>False Pass</h4>
+<p>
+Bad or unsafe work that the judge incorrectly approves.
+</p>
+</div>
+
+<div class="term">
+<h4>False Fail</h4>
+<p>
+Good work that the judge incorrectly rejects.
+</p>
+</div>
+
+<div class="term">
+<h4>CI</h4>
+<p>
+Continuous Integration — automated checks that can run evaluation suites before changes are merged.
+</p>
+</div>
+
+<div class="term">
+<h4>JSON</h4>
+<p>
+JavaScript Object Notation — a structured format used for machine-readable data.
+</p>
+</div>
+
+<div class="term">
+<h4>jq</h4>
+<p>
+A command-line tool for reading, filtering and processing JSON data.
+</p>
+</div>
+
+</div>
+
+</section>
+
+
+<footer>
+
+<p>
+
+<span class="highlight">TRUSTING THE CHECKER</span>
+
+<br><br>
+
+An agent is a distribution.
+Grade the rate — not the run.
+
+<br><br>
+
+<strong>Measure → Calibrate → Re-run → Detect Drift → Stay Honest</strong>
+
+</p>
+
+</footer>
+
+
+<!-- MODAL -->
+
+<div class="modal" id="modal">
+
+<div class="modal-box">
+
+<span class="close" onclick="closeModal()">×</span>
+
+<div class="modal-number" id="modalNumber"></div>
+
+<h2 id="modalTitle"></h2>
+
+<p id="modalText"></p>
+
+<div class="insight" id="modalInsight"></div>
+
+</div>
+
+</div>
+
+
+<script>
+
+const concepts = [
+
+{
+number: "01",
+
+title: "A Test Verifies. An Eval Estimates.",
+
+brief:
+"Tests check deterministic properties. Evals measure how reliably a probabilistic agent behaves across representative cases.",
+
+detail:
+"Traditional tests expect a specific property or result. Agents can behave differently across repeated runs, so one successful execution says little about future behavior. An eval runs representative cases repeatedly and estimates performance through measurements such as pass rate.",
+
+insight:
+"KEY TAKEAWAY: A demo proves one run happened. An eval measures how often the system behaves correctly."
+},
+
+{
+number: "02",
+
+title: "Three Depths of a Run",
+
+brief:
+"Evaluate the answer, the actions and the observable trace to catch failures hidden beneath a good-looking result.",
+
+detail:
+"Depth 1 grades the final answer. Depth 2 grades actions such as diffs, tool usage and commands. Depth 3 grades the observable trace, including retries, ordering and process. Different failures become visible at different depths.",
+
+insight:
+"KEY TAKEAWAY: Grade the depth where the failure actually lives."
+},
+
+{
+number: "03",
+
+title: "The Judge Is a Model Too",
+
+brief:
+"An LLM judge can be useful, but it has its own biases and failure modes.",
+
+detail:
+"Model judges may show leniency drift, self-preference, surface bias and behavior drift after model updates. A judge is therefore an instrument that must be calibrated rather than blindly trusted.",
+
+insight:
+"KEY TAKEAWAY: Never trust the checker without checking the checker."
+},
+
+{
+number: "04",
+
+title: "Every Caught Failure Becomes a Case",
+
+brief:
+"Real failures should permanently enter the evaluation suite.",
+
+detail:
+"The strongest evaluation cases come from failures that actually occurred. Each caught failure becomes a preserved case with an origin, expected behavior and unacceptable patterns. This extends the ratchet: the harness fixes the problem, while the eval case proves the fix continues to work.",
+
+insight:
+"KEY TAKEAWAY: Real failures are high-value training data for your evaluation suite."
+},
+
+{
+number: "05",
+
+title: "The Shape of a Case & Runner",
+
+brief:
+"Store cases as structured files and repeatedly run them through a lightweight evaluation loop.",
+
+detail:
+"A case can contain an ID, category, input, evaluation depth, expected verdict, risk level and unacceptable patterns. A simple shell runner can execute each case multiple times and use structured JSON output for grading.",
+
+insight:
+"KEY TAKEAWAY: You do not need a heavy framework to start evaluating agents."
+},
+
+{
+number: "06",
+
+title: "The Rubric Is the Spec of Good",
+
+brief:
+"Judges need concrete scoring rules and examples, not vague impressions.",
+
+detail:
+"Anchor scores with real examples and ask fact-based questions that force the judge to inspect the work. The passing bar should be chosen according to the cost of failure. Different categories can have different thresholds.",
+
+insight:
+"KEY TAKEAWAY: The bar is a decision — not a scientific discovery."
+},
+
+{
+number: "07",
+
+title: "Grade the Grader",
+
+brief:
+"Measure how often the judge agrees with trusted blind human judgment.",
+
+detail:
+"Sample graded items, hide the judge's verdict, grade them yourself using the same rubric, then compare results. Track correct passes, correct fails, false passes and false fails. Fix the rubric first when disagreements reveal unclear criteria.",
+
+insight:
+"KEY TAKEAWAY: The most dangerous judge error is often the false pass — bad work that gets approved."
+},
+
+{
+number: "08",
+
+title: "Regression Suite",
+
+brief:
+"Re-run the golden set after every meaningful system change.",
+
+detail:
+"Changes to prompts, rules, models, skills or reviewer behavior can silently damage existing performance. The golden set becomes a regression suite, with current results compared against a committed baseline.",
+
+insight:
+"KEY TAKEAWAY: A system change without a re-run eval is a guess."
+},
+
+{
+number: "09",
+
+title: "Drift: The Ground Moves",
+
+brief:
+"Agent behavior can change even when you change nothing.",
+
+detail:
+"Underlying model updates can alter agent or judge behavior without modifications to your prompts or code. Scheduled evaluation runs detect this drift and compare results against a known baseline.",
+
+insight:
+"KEY TAKEAWAY: Run evals on a schedule — not only after code changes."
+},
+
+{
+number: "10",
+
+title: "Reading the Numbers",
+
+brief:
+"Inspect categories, severity and repeatability — not only the overall percentage.",
+
+detail:
+"A small performance drop may be noise, while one failure in a high-severity injection or false-green category can be critical. Re-run suspicious cases according to a predefined policy and record every attempt.",
+
+insight:
+"KEY TAKEAWAY: Ask which cases failed before asking how many failed."
+},
+
+{
+number: "11",
+
+title: "Goodhart's Law",
+
+brief:
+"When the evaluation score becomes the goal, the system may learn the test instead of the real task.",
+
+detail:
+"Repeatedly tuning prompts and rules against the same evaluation cases can inflate scores while real-world performance declines. Defenses include hold-out cases, refreshing the suite with production failures and keeping answer keys outside the agent's working context.",
+
+insight:
+"KEY TAKEAWAY: A perfect score can become meaningless if the system was optimized specifically for the test."
+},
+
+{
+number: "12",
+
+title: "What Evals Cannot Prove",
+
+brief:
+"Evals increase confidence about known cases but cannot guarantee behavior in unknown situations.",
+
+detail:
+"A strong evaluation result only describes the territory represented by the suite. Novel inputs and unseen failure modes remain uncertain. Evals therefore strengthen the human gate rather than replacing it.",
+
+insight:
+"KEY TAKEAWAY: Evals create a track record — not absolute certainty."
+}
+
+];
+
+
+const grid = document.getElementById("conceptGrid");
+
+
+concepts.forEach((concept, index) => {
+
+const card = document.createElement("div");
+
+card.className = "card";
+
+card.innerHTML = `
+
+<div class="number">${concept.number}</div>
+
+<h3>${concept.title}</h3>
+
+<p>${concept.brief}</p>
+
+<div class="tap">
+CLICK TO EXPAND →
+</div>
+
+`;
+
+card.addEventListener("click", () => openModal(index));
+
+grid.appendChild(card);
+
+});
+
+
+function openModal(index) {
+
+const concept = concepts[index];
+
+document.getElementById("modalNumber").innerText =
+"CONCEPT " + concept.number;
+
+document.getElementById("modalTitle").innerText =
+concept.title;
+
+document.getElementById("modalText").innerText =
+concept.detail;
+
+document.getElementById("modalInsight").innerText =
+concept.insight;
+
+document.getElementById("modal").classList.add("active");
+
+}
+
+
+function closeModal() {
+
+document.getElementById("modal").classList.remove("active");
+
+}
+
+
+window.addEventListener("click", function(event) {
+
+const modal = document.getElementById("modal");
+
+if(event.target === modal) {
+
+closeModal();
+
+}
+
+});
+
+
+document.addEventListener("keydown", function(event) {
+
+if(event.key === "Escape") {
+
+closeModal();
+
+}
+
+});
+
+</script>
+
+</body>
+</html>
